@@ -375,7 +375,7 @@ class ObjectStringArrayMixin(BaseStringArrayMethods):
     def _str_get_dummies(self, sep: str = "|"):
         from pandas import Series
 
-        arr = Series(self).fillna("")
+        arr = Series(self)
         try:
             arr = sep + arr + sep
         except (TypeError, NotImplementedError):
