@@ -1182,8 +1182,13 @@ class Parser:
                 pass
             elif not _should_convert_dates(
                 convert_dates, self.keep_default_dates, name
+            ) or (
+                isinstance(self.dtype, dict)
+                and name in self.dtype
+                and convert_dates is not False
             ):
-                # convert_dates takes precedence over columns listed in dtypes
+                # BUG: dtype incorrectly takes precedence over convert_dates
+                # when a column is listed in both dtype dict and convert_dates
                 dtype = (
                     self.dtype.get(name) if isinstance(self.dtype, dict) else self.dtype
                 )

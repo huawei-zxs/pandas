@@ -2286,3 +2286,91 @@ def test_read_json_lines_rangeindex():
     result = read_json(StringIO(data), lines=True).index
     expected = RangeIndex(2)
     tm.assert_index_equal(result, expected, exact=True)
+
+
+# ---------------------------------------------------------------------------
+# Tests for dtype dict + convert_dates interaction (GH#XXXXX)
+# ---------------------------------------------------------------------------
+
+class TestDtypeDictConvertDatesInteraction:
+    """Test that dtype dict and convert_dates coexist correctly."""
+
+    @pytest.fixture
+    def json_data(self):
+        """JSON with date-like column containing epoch millisecond timestamps."""
+        return '[{"date": 1577836800000}, {"date": 1609459200000}]'
+
+    @pytest.fixture
+    def json_data_multi(self):
+        """JSON with multiple columns, one date-like, one not."""
+        return (
+            '[{"date": 1577836800000, "value": 100},'
+            ' {"date": 1609459200000, "value": 200}]'
+        )
+
+    def test_dtype_dict_and_convert_dates_list_same_column(self, json_data):
+        # FAIL_TO_PASS: dtype dict should NOT prevent date conversion
+        # when the same column is listed in convert_dates.
+        result = read_json(
+            StringIO(json_data),
+            dtype={"date": "int64"},
+            convert_dates=["date"],
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
+
+    def test_dtype_dict_and_convert_dates_true_same_column(self, json_data):
+        # FAIL_TO_PASS: dtype dict should NOT prevent date conversion
+        # when convert_dates=True and column name is date-like.
+        result = read_json(
+            StringIO(json_data),
+            dtype={"date": "int64"},
+            convert_dates=True,
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
+
+    def test_dtype_none_and_convert_dates_list(self, json_data):
+        # PASS_TO_PASS: without dtype dict, convert_dates should work normally.
+        result = read_json(
+            StringIO(json_data),
+            convert_dates=["date"],
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
+
+    def test_dtype_dict_without_convert_dates(self, json_data):
+        # PASS_TO_PASS: when convert_dates is False, dtype dict should apply.
+        result = read_json(
+            StringIO(json_data),
+            dtype={"date": "int64"},
+            convert_dates=False,
+        )
+        assert result["date"].dtype == np.dtype("int64")
+
+    def test_dtype_dict_different_column_convert_dates(self, json_data_multi):
+        # PASS_TO_PASS: dtype dict on one column should not affect
+        # convert_dates on a different column (no overlap).
+        result = read_json(
+            StringIO(json_data_multi),
+            dtype={"value": "float64"},
+            convert_dates=["date"],
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
+        assert result["value"].dtype == np.dtype("float64")
+
+    def test_dtype_dict_no_overlap_with_convert_dates(self, json_data_multi):
+        # PASS_TO_PASS: when the convert_dates column is not in dtype dict,
+        # date conversion should work normally.
+        result = read_json(
+            StringIO(json_data_multi),
+            dtype={"value": "str"},
+            convert_dates=["date"],
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
+
+    def test_dtype_true_and_convert_dates_list(self, json_data):
+        # PASS_TO_PASS: dtype=True (default) should allow convert_dates to work.
+        result = read_json(
+            StringIO(json_data),
+            dtype=True,
+            convert_dates=["date"],
+        )
+        assert result["date"].dtype == np.dtype("datetime64[ns]")
