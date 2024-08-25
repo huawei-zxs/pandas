@@ -398,6 +398,27 @@ class TestPandasContainer:
 
         tm.assert_frame_equal(result, expected)
 
+    def test_read_json_dtype_dict_respected(self):
+        # Test that dtype dict is respected for all columns (not just date-like)
+        json_data = (
+            '{"product_id": {"0": 1001, "1": 1002},'
+            '"price": {"0": 12.5, "1": 24.99},'
+            '"quantity": {"0": 5, "1": 3}}'
+        )
+        result = read_json(
+            StringIO(json_data),
+            dtype={"product_id": "int32", "price": "float32", "quantity": "int16"},
+        )
+        assert result["product_id"].dtype == "int32", (
+            f"Expected int32 but got {result['product_id'].dtype}"
+        )
+        assert result["price"].dtype == "float32", (
+            f"Expected float32 but got {result['price'].dtype}"
+        )
+        assert result["quantity"].dtype == "int16", (
+            f"Expected int16 but got {result['quantity'].dtype}"
+        )
+
     @pytest.mark.parametrize("inf", [np.inf, -np.inf])
     @pytest.mark.parametrize("dtype", [True, False])
     def test_frame_infinity(self, inf, dtype):

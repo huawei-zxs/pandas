@@ -1180,7 +1180,7 @@ class Parser:
 
             elif self.dtype is True:
                 pass
-            elif not _should_convert_dates(
+            elif _should_convert_dates(
                 convert_dates, self.keep_default_dates, name
             ):
                 # convert_dates takes precedence over columns listed in dtypes
