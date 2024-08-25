@@ -886,7 +886,7 @@ def _get_counts_nanvar(
 
     # always return NaN, never inf
     if is_float(count):
-        if count <= ddof:
+        if count < ddof:
             # error: Incompatible types in assignment (expression has type
             # "float", variable has type "Union[floating[Any], ndarray[Any,
             # dtype[floating[Any]]]]")
