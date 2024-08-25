@@ -515,7 +515,6 @@ def _interpolate_1d(
     if limit_area == "inside":
         # preserve NaNs on the outside
         preserve_nans = np.union1d(preserve_nans, start_nans)
-        preserve_nans = np.union1d(preserve_nans, end_nans)
     elif limit_area == "outside":
         # preserve NaNs on the inside
         mid_nans = np.setdiff1d(all_nans, start_nans, assume_unique=True)
