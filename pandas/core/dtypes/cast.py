@@ -678,7 +678,7 @@ def _maybe_promote(dtype: np.dtype, fill_value=np.nan):
         if issubclass(dtype.type, np.bool_):
             dtype = np.dtype(np.object_)
 
-        elif issubclass(dtype.type, np.integer):
+        elif issubclass(dtype.type, np.signedinteger):
             dtype = np.dtype(np.float64)
 
         elif dtype.kind == "f":
