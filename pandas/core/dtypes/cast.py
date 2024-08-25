@@ -704,9 +704,6 @@ def _maybe_promote(dtype: np.dtype, fill_value=np.nan):
                 # upcast to prevent overflow
                 mst = np.min_scalar_type(fill_value)
                 dtype = np.promote_types(dtype, mst)
-                if dtype.kind == "f":
-                    # Case where we disagree with numpy
-                    dtype = np.dtype(np.object_)
 
     elif is_complex(fill_value):
         if issubclass(dtype.type, np.bool_):
