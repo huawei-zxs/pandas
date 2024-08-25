@@ -809,3 +809,55 @@ def test_cut_datetime_array_no_attributeerror():
     tm.assert_categorical_equal(
         result, expected, check_dtype=True, check_category_order=True
     )
+
+
+# --- Tests for include_lowest boundary behavior ---
+
+
+def test_cut_include_lowest_with_values_below_first_bin():
+    """GH#XXXXX — include_lowest=True should only include values exactly
+    at the first bin edge, not values below it."""
+    ser = Series([-10, -1, 0, 1, 2, 3, 10])
+    result = cut(ser, bins=[0, 2, 4], include_lowest=True)
+
+    # values below bins[0]=0 should be NaN
+    assert isna(result.iloc[0])  # -10
+    assert isna(result.iloc[1])  # -1
+    # value exactly at bins[0]=0 should be included in the first bin
+    assert not isna(result.iloc[2])  # 0
+    # values within range should be assigned to bins normally
+    assert not isna(result.iloc[3])  # 1
+    assert not isna(result.iloc[4])  # 2
+    assert not isna(result.iloc[5])  # 3
+    # value above bins[-1]=4 should be NaN
+    assert isna(result.iloc[6])  # 10
+
+
+def test_cut_include_lowest_right_false_with_values_below_first_bin():
+    """GH#XXXXX — When right=False and include_lowest=True, values below
+    the first bin edge should still be NaN."""
+    ser = Series([-5, 0, 1, 3, 10])
+    result = cut(ser, bins=[0, 2, 4], right=False, include_lowest=True)
+
+    # value below bins[0]=0 should be NaN
+    assert isna(result.iloc[0])  # -5
+    # value at bins[0]=0 should be in first bin [0, 2)
+    assert not isna(result.iloc[1])  # 0
+    # values within range
+    assert not isna(result.iloc[2])  # 1
+    assert not isna(result.iloc[3])  # 3
+    # value above bins[-1]=4 should be NaN
+    assert isna(result.iloc[4])  # 10
+
+
+def test_cut_include_lowest_only_affects_exact_boundary():
+    """GH#XXXXX — include_lowest=True should only change behavior for values
+    exactly equal to bins[0], not for all values below bins[0]."""
+    ser = Series([-100, -0.5, 0, 0.5, 5])
+    result = cut(ser, bins=[0, 1, 10], include_lowest=True)
+
+    assert isna(result.iloc[0])   # -100 — should be NaN
+    assert isna(result.iloc[1])   # -0.5 — should be NaN
+    assert not isna(result.iloc[2])  # 0 — included via include_lowest
+    assert not isna(result.iloc[3])  # 0.5 — in first bin normally
+    assert not isna(result.iloc[4])  # 5 — in second bin
