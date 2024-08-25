@@ -1442,7 +1442,7 @@ class TextFileReader(abc.Iterator):
                 mode = "rb"
             elif (
                 engine == "c"
-                and self.options.get("encoding", "utf-8") == "utf-8"
+                and "utf" in (self.options.get("encoding", "utf-8") or "").lower()
                 and isinstance(stringify_path(f), str)
             ):
                 # c engine can decode utf-8 bytes, adding TextIOWrapper makes

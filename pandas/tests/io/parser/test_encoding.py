@@ -337,3 +337,22 @@ def test_not_readable(all_parsers, mode):
         df = parser.read_csv(handle)
     expected = DataFrame([], columns=["abcd"])
     tm.assert_frame_equal(df, expected)
+
+
+@pytest.mark.parametrize("encoding", ["utf-16", "utf-16-be", "utf-16-le", "utf-32"])
+def test_non_utf8_encoding_with_c_engine_filepath(encoding):
+    """GH#XXXXX - Read CSV with non-UTF-8 multi-byte encoding from file path
+    using the C engine should work correctly without UnicodeDecodeError."""
+    data = "a,b,c\n1,2,3\n4,5,6\n"
+    with tm.ensure_clean(".csv") as path:
+        with open(path, "wb") as f:
+            f.write(data.encode(encoding))
+
+        # Python engine should work correctly
+        result_python = read_csv(path, encoding=encoding, engine="python")
+        expected = DataFrame({"a": [1, 4], "b": [2, 5], "c": [3, 6]})
+        tm.assert_frame_equal(result_python, expected)
+
+        # C engine should also work correctly with the encoding parameter
+        result_c = read_csv(path, encoding=encoding, engine="c")
+        tm.assert_frame_equal(result_c, expected)
