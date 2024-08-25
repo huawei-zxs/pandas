@@ -537,9 +537,10 @@ def _to_datetime_with_unit(arg, unit, name, utc: bool, errors: str) -> Index:
     # GH#23758: We may still need to localize the result with tz
     # GH#25546: Apply tz_parsed first (from arg), then tz (from caller)
     # result will be naive but in UTC
-    result = result.tz_localize("UTC").tz_convert(tz_parsed)
+    if tz_parsed is not None:
+        result = result.tz_localize("UTC").tz_convert(tz_parsed)
 
-    if utc:
+    if utc and tz_parsed is not None:
         if result.tz is None:
             result = result.tz_localize("utc")
         else:

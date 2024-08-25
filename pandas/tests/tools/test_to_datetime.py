@@ -1984,6 +1984,27 @@ class TestToDatetimeUnit:
         with pytest.raises(OutOfBoundsDatetime, match=msg):
             to_datetime(should_fail2, unit="D", errors="raise")
 
+    @pytest.mark.parametrize(
+        "arg,unit,origin,kwargs",
+        [
+            ([1, 2, 3], "s", "unix", {}),
+            ([1.5, 2.5, 3.5], "s", "unix", {}),
+            ([1, 2, 3], "D", "2020-01-01", {}),
+            (["2019-01-01T00:00:00.000-01:00"], "ns", "unix", {}),
+        ],
+    )
+    def test_unit_with_utc_true(self, arg, unit, origin, kwargs):
+        # GH#XXXXX to_datetime with unit and utc=True should return
+        # a timezone-aware DatetimeIndex with UTC timezone
+        result = to_datetime(arg, unit=unit, utc=True, origin=origin, **kwargs)
+        assert (
+            result.tz is not None
+        ), f"Expected tz-aware result, got naive DatetimeIndex (tz={result.tz})"
+        assert str(result.tz) == "UTC", (
+            f"Expected UTC timezone, got {result.tz}"
+        )
+
+
 
 class TestToDatetimeDataFrame:
     @pytest.fixture
