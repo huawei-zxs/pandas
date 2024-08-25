@@ -912,6 +912,18 @@ class TestPandasContainer:
         result = read_json(StringIO(ujson_dumps(data)))[["id", infer_word]]
         tm.assert_frame_equal(result, expected)
 
+    def test_min_stamp_threshold_boundary(self):
+        # The minimum stamp threshold for seconds should be 1 year
+        # (365 * 24 * 3600 = 31536000). A lower value (e.g. 3153600 ≈ 36.5 days)
+        # would cause numeric values below the plausible epoch range to be
+        # incorrectly auto-converted to datetime.
+        from pandas.io.json._json import Parser
+
+        assert Parser._MIN_STAMPS["s"] == 31536000, (
+            f"_MIN_STAMPS['s'] is {Parser._MIN_STAMPS['s']}, "
+            f"expected 31536000 (1 year in seconds)"
+        )
+
     @pytest.mark.xfail(using_string_dtype(), reason="TODO(infer_string)")
     @pytest.mark.parametrize(
         "date,date_unit",
