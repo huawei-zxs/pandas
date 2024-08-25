@@ -337,3 +337,47 @@ def test_not_readable(all_parsers, mode):
         df = parser.read_csv(handle)
     expected = DataFrame([], columns=["abcd"])
     tm.assert_frame_equal(df, expected)
+
+
+@skip_pyarrow
+def test_non_utf8_bom_stripping(all_parsers):
+    """
+    Test that the BOM is correctly stripped when reading files with
+    non-UTF-8 encodings using the Python parser engine.
+
+    When a CSV file contains a UTF-8 BOM (EF BB BF) but the content is
+    encoded in a different encoding (e.g. shift_jisx0213), the BOM
+    bytes decode to a different number of characters than in UTF-8.
+    The parser must strip exactly the right number of characters to
+    avoid corrupting the first column data.
+
+    GH#XXXXX
+    """
+    parser = all_parsers
+
+    bom = b"\xef\xbb\xbf"
+    data = "名前,年齢\n田中,25\n佐藤,30"
+    content = bom + data.encode("shift_jisx0213")
+
+    with tempfile.NamedTemporaryFile(suffix=".csv", delete=False) as f:
+        f.write(content)
+        tmpfile = f.name
+
+    try:
+        result = parser.read_csv(tmpfile, encoding="shift_jisx0213")
+
+        if parser.engine == "python":
+            # Python engine must correctly strip only the BOM characters,
+            # preserving the first column data intact
+            expected_cols = ["名前", "年齢"]
+            assert list(result.columns) == expected_cols, (
+                f"Python engine BOM stripping error: "
+                f"expected {expected_cols}, got {list(result.columns)}"
+            )
+            # Also verify data rows are intact
+            assert result.iloc[0]["名前"] == "田中", (
+                f"First row data corrupted: "
+                f"expected '田中', got '{result.iloc[0]['名前']}'"
+            )
+    finally:
+        os.unlink(tmpfile)

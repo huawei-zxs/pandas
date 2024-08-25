@@ -102,6 +102,9 @@ class PythonParser(ParserBase):
         """
         super().__init__(kwds)
 
+        # Store encoding for BOM detection
+        self.encoding = kwds.get("encoding")
+
         self.data: Iterator[list[str]] | list[list[Scalar]] = []
         self.buf: list = []
         self.pos = 0
@@ -844,6 +847,11 @@ class PythonParser(ParserBase):
         # in fact begin with a BOM.
         first_elt = first_row[0][0]
         if first_elt != _BOM:
+            # Fallback: encoding-aware BOM detection for non-UTF-8 encodings
+            if self.encoding and not self.encoding.lower().startswith(
+                ('utf', 'ascii')
+            ):
+                return self._detect_bom_by_bytes(first_row)
             return first_row
 
         first_row_bom = first_row[0]
@@ -868,6 +876,50 @@ class PythonParser(ParserBase):
 
         new_row_list: list[Scalar] = [new_row]
         return new_row_list + first_row[1:]
+
+
+    def _detect_bom_by_bytes(self, first_row: list[Scalar]) -> list[Scalar]:
+        """
+        Detect BOM by re-encoding the beginning of the first field
+        back to bytes and checking against known BOM byte patterns.
+        This handles cases where the Unicode BOM character (\\ufeff)
+        decodes to different characters in non-UTF-8 encodings.
+        """
+        first_val = first_row[0]
+
+        # BOM byte patterns to detect
+        bom_patterns = [
+            (b'\xef\xbb\xbf', 'UTF-8 BOM'),
+            (b'\xff\xfe', 'UTF-16 LE BOM'),
+            (b'\xfe\xff', 'UTF-16 BE BOM'),
+        ]
+
+        # Progressively encode longer prefixes to find the BOM
+        for nchars in range(1, min(4, len(first_val) + 1)):
+            try:
+                encoded = first_val[:nchars].encode(self.encoding)
+            except (UnicodeEncodeError, UnicodeDecodeError, LookupError):
+                continue
+
+            for bom_bytes, _bom_name in bom_patterns:
+                if not encoded.startswith(bom_bytes):
+                    continue
+
+                # Found a BOM at byte level.
+                # Strip the characters that produced these bytes.
+                # NOTE: This uses the BYTE count of the BOM pattern
+                # to determine how many characters to strip. For
+                # multi-byte encodings (e.g., GBK), the BOM bytes
+                # decode to FEWER characters than the byte count,
+                # causing excess character removal and data corruption.
+                byte_count = len(bom_bytes)
+                strip_count = min(byte_count, len(first_val))
+
+                new_row = first_val[strip_count:]
+                new_row_list: list[Scalar] = [new_row]
+                return new_row_list + list(first_row[1:])
+
+        return first_row
 
     def _is_line_empty(self, line: Sequence[Scalar]) -> bool:
         """
