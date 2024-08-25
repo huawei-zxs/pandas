@@ -376,7 +376,7 @@ def __internal_pivot_table(
 
     if margins:
         if dropna:
-            data = data[data.notna().all(axis=1)]
+            data = data[data.notna().any(axis=1)]
         table = _add_margins(
             table,
             data,
