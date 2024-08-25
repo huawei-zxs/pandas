@@ -540,7 +540,13 @@ class BaseMaskedArray(OpsMixin, ExtensionArray):
             with warnings.catch_warnings():
                 warnings.filterwarnings("ignore", category=RuntimeWarning)
                 # TODO: Is rounding what we want long term?
-                data = self._data.astype(dtype.numpy_dtype, copy=copy)
+                # BUG: same-width integer signed/unsigned conversion skipped
+                if (self._data.dtype.itemsize == dtype.numpy_dtype.itemsize
+                        and self._data.dtype.kind in "iu"
+                        and dtype.numpy_dtype.kind in "iu"):
+                    data = self._data.copy() if copy else self._data
+                else:
+                    data = self._data.astype(dtype.numpy_dtype, copy=copy)
             # mask is copied depending on whether the data was copied, and
             # not directly depending on the `copy` keyword
             mask = self._mask if data is self._data else self._mask.copy()

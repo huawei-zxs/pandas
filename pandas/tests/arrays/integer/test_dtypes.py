@@ -299,3 +299,67 @@ def test_astype_boolean():
     result = a.astype("boolean")
     expected = pd.array([True, False, True, True, None], dtype="boolean")
     tm.assert_extension_array_equal(result, expected)
+
+
+# ---------------------------------------------------------------------------
+# Tests for same-width signed/unsigned integer astype conversions
+# ---------------------------------------------------------------------------
+
+@pytest.mark.parametrize(
+    "src_dtype, dst_dtype, src_data, expected_data",
+    [
+        # Signed -> Unsigned, same width
+        ("Int8", "UInt8", [-1, 0, 1, 2], [255, 0, 1, 2]),
+        ("Int16", "UInt16", [-1, 0, 1, 2], [65535, 0, 1, 2]),
+        ("Int32", "UInt32", [-1, 0, 1, 2], [4294967295, 0, 1, 2]),
+        ("Int64", "UInt64", [-1, 0, 1, 2], [18446744073709551615, 0, 1, 2]),
+        # Unsigned -> Signed, same width
+        ("UInt8", "Int8", [0, 1, 100], [0, 1, 100]),
+        ("UInt16", "Int16", [0, 1, 1000], [0, 1, 1000]),
+        ("UInt32", "Int32", [0, 1, 100000], [0, 1, 100000]),
+        ("UInt64", "Int64", [0, 1, 2**50], [0, 1, 2**50]),
+    ],
+)
+def test_astype_same_width_integer_conversion(
+    src_dtype, dst_dtype, src_data, expected_data
+):
+    """Test astype between same-width signed and unsigned integer types."""
+    arr = pd.array(src_data, dtype=src_dtype)
+    result = arr.astype(dst_dtype)
+    expected = pd.array(expected_data, dtype=dst_dtype)
+    tm.assert_extension_array_equal(result, expected)
+
+
+def test_astype_same_width_integer_with_na():
+    """Test astype between same-width integer types preserves NA mask."""
+    # Signed -> Unsigned with NA (Int32 -> UInt32)
+    arr = pd.array([1, None, 3], dtype="Int32")
+    result = arr.astype("UInt32")
+    assert result.dtype == pd.UInt32Dtype()
+    assert result.isna().tolist() == [False, True, False]
+    assert result[0] == 1
+    assert result[2] == 3
+
+    # Signed -> Unsigned with NA (Int64 -> UInt64)
+    arr = pd.array([-1, None, 5], dtype="Int64")
+    result = arr.astype("UInt64")
+    assert result.dtype == pd.UInt64Dtype()
+    assert result.isna().tolist() == [False, True, False]
+    # -1 wraps to max uint64
+    assert result[0] == 18446744073709551615
+
+    # Unsigned -> Signed with NA (UInt32 -> Int32)
+    arr = pd.array([100, None, 200], dtype="UInt32")
+    result = arr.astype("Int32")
+    assert result.dtype == pd.Int32Dtype()
+    assert result.isna().tolist() == [False, True, False]
+    assert result[0] == 100
+    assert result[2] == 200
+
+    # Boundary: UInt8 -> Int8 with large value and NA
+    arr = pd.array([127, None, 1], dtype="UInt8")
+    result = arr.astype("Int8")
+    assert result.dtype == pd.Int8Dtype()
+    assert result.isna().tolist() == [False, True, False]
+    assert result[0] == 127
+    assert result[2] == 1
