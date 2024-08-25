@@ -660,3 +660,35 @@ def test_pickle_reader(reader):
     # GH 22265
     with BytesIO() as buffer:
         pickle.dump(reader, buffer)
+
+
+def test_get_filepath_or_buffer_url_encoding(monkeypatch):
+    """
+    _get_filepath_or_buffer should preserve the user-specified encoding
+    for URL-based file reads.
+    """
+    from pandas.io import common
+
+    response_data = b"col1,col2\ncaf\xc3\xa9,caf\xc3\xa9\n"
+
+    class MockResponse:
+        def read(self):
+            return response_data
+
+        headers = {}
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(common, "urlopen", lambda *a, **kw: MockResponse())
+
+    ioargs = icom._get_filepath_or_buffer(
+        "http://example.com/data.csv", encoding="latin-1"
+    )
+    assert ioargs.encoding == "latin-1", (
+        f"_get_filepath_or_buffer should preserve encoding for URL reads, "
+        f"got {ioargs.encoding!r}"
+    )

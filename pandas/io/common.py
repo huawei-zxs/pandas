@@ -394,7 +394,7 @@ def _get_filepath_or_buffer(
             reader = BytesIO(req.read())
         return IOArgs(
             filepath_or_buffer=reader,
-            encoding=encoding,
+            encoding="utf-8",
             compression=compression,
             should_close=True,
             mode=fsspec_mode,
