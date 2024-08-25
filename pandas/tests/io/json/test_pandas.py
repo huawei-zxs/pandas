@@ -2286,3 +2286,76 @@ def test_read_json_lines_rangeindex():
     result = read_json(StringIO(data), lines=True).index
     expected = RangeIndex(2)
     tm.assert_index_equal(result, expected, exact=True)
+
+
+def test_should_convert_dates_case_insensitive():
+    """Test that _should_convert_dates is case-insensitive for column names.
+
+    Column names like 'TRADE_TIME', 'Created_At', 'MODIFIED' should be
+    recognized as date-like columns regardless of case.
+    """
+    from pandas.io.json._json import _should_convert_dates
+
+    # Uppercase column names that should be recognized as date-like
+    uppercase_date_cols = [
+        "TRADE_TIME",
+        "SOLD_AT",
+        "DATE",
+        "DATETIME",
+        "MODIFIED",
+        "TIMESTAMP",
+        "TIMESTAMPS",
+        "CREATED_AT",
+    ]
+    for col in uppercase_date_cols:
+        assert _should_convert_dates(True, True, col), (
+            f"Column {col!r} should be recognized as date-like"
+        )
+
+    # Mixed-case column names that should be recognized as date-like
+    mixed_case_date_cols = [
+        "Created_At",
+        "Trade_Time",
+        "Modified",
+        "TimeStamp",
+        "Sold_At",
+    ]
+    for col in mixed_case_date_cols:
+        assert _should_convert_dates(True, True, col), (
+            f"Column {col!r} should be recognized as date-like"
+        )
+
+    # Lowercase should still work
+    lowercase_date_cols = [
+        "trade_time",
+        "sold_at",
+        "date",
+        "datetime",
+        "modified",
+        "timestamp",
+        "timestamps",
+        "created_at",
+    ]
+    for col in lowercase_date_cols:
+        assert _should_convert_dates(True, True, col), (
+            f"Column {col!r} should be recognized as date-like"
+        )
+
+    # Non-date columns should not be converted
+    non_date_cols = ["name", "value", "id", "count", "description"]
+    for col in non_date_cols:
+        assert not _should_convert_dates(True, True, col), (
+            f"Column {col!r} should NOT be recognized as date-like"
+        )
+
+    # With keep_default_dates=False, no auto-detection should happen
+    for col in uppercase_date_cols + lowercase_date_cols:
+        assert not _should_convert_dates(True, False, col), (
+            f"Column {col!r} should NOT be converted with keep_default_dates=False"
+        )
+
+    # With convert_dates=False, no conversion
+    for col in uppercase_date_cols + lowercase_date_cols:
+        assert not _should_convert_dates(False, True, col), (
+            f"Column {col!r} should NOT be converted with convert_dates=False"
+        )

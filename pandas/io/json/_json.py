@@ -1379,7 +1379,7 @@ def _should_convert_dates(
         return False
     elif not isinstance(col, str):
         return False
-    col_lower = col.lower()
+    col_lower = col  # BUG: case-sensitive comparison, should be col.lower()
     if (
         col_lower.endswith(("_at", "_time"))
         or col_lower in {"modified", "date", "datetime"}
