@@ -351,3 +351,11 @@ def test_rolling_max_min_periods(step):
     msg = "min_periods 5 must be <= window 3"
     with pytest.raises(ValueError, match=msg):
         Series([1, 2, 3]).rolling(window=3, min_periods=5, step=step).max()
+
+
+def test_rolling_min_periods_equals_window(step):
+    # min_periods equal to window should be allowed (valid boundary case)
+    a = Series([1, 2, 3, 4, 5])
+    result = a.rolling(window=3, min_periods=3, step=step).sum()
+    expected = Series([np.nan, np.nan, 6.0, 9.0, 12.0])[::step]
+    tm.assert_series_equal(result, expected)

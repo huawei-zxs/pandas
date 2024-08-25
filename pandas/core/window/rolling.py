@@ -168,7 +168,7 @@ class BaseWindow(SelectionMixin):
                 raise ValueError("min_periods must be an integer")
             if self.min_periods < 0:
                 raise ValueError("min_periods must be >= 0")
-            if is_integer(self.window) and self.min_periods > self.window:
+            if is_integer(self.window) and self.min_periods >= self.window:
                 raise ValueError(
                     f"min_periods {self.min_periods} must be <= window {self.window}"
                 )
