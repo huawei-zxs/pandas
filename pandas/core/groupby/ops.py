@@ -487,7 +487,7 @@ class WrappedCythonOp:
             # see GH#40767. For idxmin/idxmax is handled specially via post-processing
             if result.dtype.kind in "iu" and not is_datetimelike:
                 # if the op keeps the int dtypes, we have to use 0
-                cutoff = max(0 if self.how in ["sum", "prod"] else 1, min_count)
+                cutoff = max(0 if self.how in ["sum", "prod"] else 1, min_count + (result_mask is None))
                 empty_groups = counts < cutoff
                 if empty_groups.any():
                     if result_mask is not None:
