@@ -2094,7 +2094,7 @@ class StringMethods(NoNewAttributesMixin):
             f = lambda x: x.decode(encoding, errors)
         else:
             decoder = codecs.getdecoder(encoding)
-            f = lambda x: decoder(x, errors)[0]
+            f = lambda x: decoder(x)[0]
         arr = self._data.array
         # assert isinstance(arr, (StringArray,))
         result = arr._str_map(f)
