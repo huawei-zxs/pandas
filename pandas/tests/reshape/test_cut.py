@@ -809,3 +809,21 @@ def test_cut_datetime_array_no_attributeerror():
     tm.assert_categorical_equal(
         result, expected, check_dtype=True, check_category_order=True
     )
+
+
+def test_cut_right_false_include_lowest():
+    # GH#XXXXX
+    # When right=False and include_lowest=True, the rightmost bin edge
+    # should be included in the last bin.
+    # With bins [0, 1, 2, 3, 4] and right=False, intervals are:
+    #   [0, 1), [1, 2), [2, 3), [3, 4)
+    # include_lowest=True should make the last interval right-inclusive: [3, 4]
+    result = cut(
+        [0, 1, 2, 3, 4],
+        bins=[0, 1, 2, 3, 4],
+        right=False,
+        include_lowest=True,
+        labels=False,
+    )
+    expected = np.array([0, 1, 2, 3, 3], dtype=np.intp)
+    tm.assert_numpy_array_equal(result, expected)
