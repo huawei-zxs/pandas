@@ -500,11 +500,11 @@ def _bins_to_cuts(
             raise
     ids = ensure_platform_int(ids)
 
-    if include_lowest:
-        ids[x_idx == bins[0]] = 1
-
     na_mask = isna(x_idx) | (ids == len(bins)) | (ids == 0)
     has_nas = na_mask.any()
+
+    if include_lowest:
+        ids[x_idx == bins[0]] = 1
 
     if labels is not False:
         if not (labels is None or is_list_like(labels)):
