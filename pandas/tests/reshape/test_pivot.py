@@ -184,6 +184,39 @@ class TestPivotTable:
         tm.assert_index_equal(pv_col.columns, m)
         tm.assert_index_equal(pv_ind.index, m)
 
+    def test_pivot_table_values_with_nan_dropna(self):
+        # Regression test for pivot_table when values contain NaN
+        # and dropna=True (default). The dropna parameter should only
+        # affect whether groups with NaN keys are included, and should
+        # NOT drop rows with NaN in value columns before aggregation.
+        # Aggregation functions like count already handle NaN correctly
+        # by skipping them.
+        df = DataFrame(
+            {
+                "A": ["foo", "foo", "bar", "bar", "baz"],
+                "B": ["one", "two", "one", "two", "one"],
+                "C": [1.0, np.nan, 3.0, np.nan, np.nan],
+                "D": [10.0, 20.0, 30.0, 40.0, 50.0],
+            }
+        )
+
+        result = df.pivot_table(
+            values=["C", "D"], index="A", columns="B", aggfunc="count"
+        )
+
+        # All group-keys should be present in the result
+        assert "baz" in result.index
+
+        # D column has no NaN values, so count should be 1 for every group
+        # (NaN in C column should not cause rows to be dropped before
+        # aggregation)
+        assert result.loc["bar", ("D", "two")] == 1.0
+        assert result.loc["foo", ("D", "two")] == 1.0
+        assert result.loc["baz", ("D", "one")] == 1.0
+
+        # C column count should correctly reflect NaN-aware count
+        assert result.loc["bar", ("C", "one")] == 1.0
+
     def test_pivot_table_categorical(self):
         cat1 = Categorical(
             ["a", "a", "b", "b"], categories=["a", "b", "z"], ordered=True

@@ -332,6 +332,9 @@ def __internal_pivot_table(
                 pass
         values = list(values)
 
+    if dropna and values_passed:
+        data = data.dropna(subset=values)
+
     grouped = data.groupby(keys, observed=observed, sort=sort, dropna=dropna)
     agged = grouped.agg(aggfunc, **kwargs)
 
