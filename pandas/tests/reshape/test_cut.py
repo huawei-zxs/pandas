@@ -809,3 +809,20 @@ def test_cut_datetime_array_no_attributeerror():
     tm.assert_categorical_equal(
         result, expected, check_dtype=True, check_category_order=True
     )
+
+
+def test_cut_include_lowest_right_false_boundary():
+    """Test that include_lowest correctly handles the rightmost boundary
+    when right=False, making the last interval include bins[-1]."""
+    result = pd.cut(
+        [1.0, 3.0, 5.0],
+        bins=[1, 3, 5],
+        right=False,
+        include_lowest=True,
+        labels=False,
+    )
+    # With right=False, bins are [1, 3), [3, 5).
+    # include_lowest=True should symmetrically include the rightmost
+    # boundary for the last interval, so value 5 goes into [3, 5).
+    expected = np.array([0, 1, 1], dtype=np.float64)
+    np.testing.assert_array_equal(result, expected)
