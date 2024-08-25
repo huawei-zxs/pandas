@@ -1382,7 +1382,7 @@ def _should_convert_dates(
     col_lower = col.lower()
     if (
         col_lower.endswith(("_at", "_time"))
-        or col_lower in {"modified", "date", "datetime"}
+        or col_lower in {"modified", "date"}
         or col_lower.startswith("timestamp")
     ):
         return True
