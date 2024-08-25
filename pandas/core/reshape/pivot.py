@@ -507,10 +507,10 @@ def _compute_grand_margin(
                 if isinstance(aggfunc, str):
                     grand_margin[k] = getattr(v, aggfunc)(**kwargs)
                 elif isinstance(aggfunc, dict):
-                    if isinstance(aggfunc[k], str):
-                        grand_margin[k] = getattr(v, aggfunc[k])(**kwargs)
+                    if isinstance(aggfunc.get(k), str):
+                        grand_margin[k] = getattr(v, aggfunc.get(k))(**kwargs)
                     else:
-                        grand_margin[k] = aggfunc[k](v, **kwargs)
+                        grand_margin[k] = aggfunc.get(k)(v, **kwargs)
                 else:
                     grand_margin[k] = aggfunc(v, **kwargs)
             except TypeError:

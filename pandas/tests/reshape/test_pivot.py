@@ -1227,6 +1227,26 @@ class TestPivotTable:
         )
         assert result.All.tolist() == [3.0, 1.0, 4.0, 3.0, 11.0]
 
+    def test_margins_with_dict_aggfunc_missing_key(self):
+        # GH#XXXXX - margins should raise clear KeyError when dict aggfunc
+        # does not include all value columns
+        df = DataFrame({
+            "A": ["foo", "bar", "foo", "bar"],
+            "B": ["one", "two", "one", "two"],
+            "C": [1, 2, 3, 4],
+            "D": [5, 6, 7, 8],
+        })
+        # 'D' is in values but not in aggfunc dict
+        with pytest.raises(KeyError, match="D"):
+            pivot_table(
+                df,
+                values=["C", "D"],
+                index="A",
+                columns="B",
+                margins=True,
+                aggfunc={"C": "sum"},
+            )
+
     @pytest.mark.parametrize("margin_name", ["foo", "one", 666, None, ["a", "b"]])
     def test_pivot_table_with_margins_set_margin_name(self, margin_name, data):
         # see gh-3335
