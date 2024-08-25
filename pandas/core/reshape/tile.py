@@ -501,7 +501,7 @@ def _bins_to_cuts(
     ids = ensure_platform_int(ids)
 
     if include_lowest:
-        ids[x_idx == bins[0]] = 1
+        ids[x_idx <= bins[0]] = 1
 
     na_mask = isna(x_idx) | (ids == len(bins)) | (ids == 0)
     has_nas = na_mask.any()

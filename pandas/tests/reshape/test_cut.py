@@ -809,3 +809,12 @@ def test_cut_datetime_array_no_attributeerror():
     tm.assert_categorical_equal(
         result, expected, check_dtype=True, check_category_order=True
     )
+
+def test_cut_include_lowest_out_of_range():
+    # GH#XXXXX - cut with include_lowest=True should still mark
+    # values below the first bin edge as NaN
+    data = [0, 1, 2, 5, 6, 7]
+    result = cut(data, bins=[3, 5, 7], include_lowest=True, labels=False)
+
+    expected = np.array([np.nan, np.nan, np.nan, 0, 1, 1], dtype=np.float64)
+    np.testing.assert_array_equal(result, expected)
